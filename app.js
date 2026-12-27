@@ -55,3 +55,14 @@ $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(address);$(
 $('form').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target);window.open('https://mail.google.com/mail/?'+new URLSearchParams({view:'cm',fs:1,to:address,su:'Portfolio inquiry from '+f.get('sender'),body:f.get('message')+'\n\n'+f.get('sender')+'\n'+f.get('email')}),'_blank','noopener')}
 
 
+
+const dashboardFrame=document.getElementById('fin360')
+if(dashboardFrame){
+ const fitDashboard=()=>{
+  const panel=dashboardFrame.contentDocument?.querySelector('main')
+  if(panel)dashboardFrame.style.setProperty('height',Math.ceil(panel.getBoundingClientRect().height+4)+'px','important')
+ }
+ dashboardFrame.addEventListener('load',fitDashboard)
+ window.addEventListener('resize',fitDashboard)
+ fitDashboard()
+}
