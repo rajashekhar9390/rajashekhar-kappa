@@ -32,8 +32,8 @@ const projects=[
 ['Bakehouse analytics','Concept','An early idea for exploring bakery sales by product and time of day.','The repository currently contains an introductory README. The proposed analysis would compare product demand by hour to help plan baking schedules.','db_bakehouse_analytics']]
 const paths=['Azure SQL + API|Data Factory|Delta Lake|Power BI','Road data|Databricks|Azure SQL|Power BI','USGS feed|Auto Loader|PySpark|Delta Lake','Olympics CSV|ADLS Gen2|PySpark|Synapse','Sales table|SQL checks|Aggregation|Sales trends','Kafka|Spark|Delta Lake|PostgreSQL','Roads|Incidents|50 m match|QGIS map','Orders|Payments|Validation|Review','Pantry|Due dates|Meals|Usage','Sales data|Products|Hourly totals|Demand']
 
-projects.push(['FinStream 360 · Banking','Azure Data Factory · ADLS Gen2 · PySpark · Delta Lake · SQL','Verified two Azure Data Factory copies byte for byte. In a separate local PySpark test, 132 reversals reduced settlement exceptions from 161 to 29.','Delta Lake updated zero rows on replay. The dashboard shows a separate one-million-payment Python and SQL run.','FinStream-360'])
-paths.push('Payments|Version checks|Settlement matching|Dashboard')
+projects.unshift(['FinStream 360 · Banking','Azure Data Factory · ADLS Gen2 · PySpark · Delta Lake · SQL','Verified two Azure Data Factory copies byte for byte. In a separate local PySpark test, 132 reversals reduced settlement exceptions from 161 to 29.','Delta Lake updated zero rows on replay. The dashboard shows a separate one-million-payment Python and SQL run.','FinStream-360'])
+paths.unshift('Payments|Version checks|Settlement matching|Dashboard')
 $('#projectTotal').textContent=projects.length
 for(const name of ['All projects','Azure','PySpark','Power BI','SQL','Streaming','GIS','JavaScript']){
  const btn=document.createElement('button');btn.textContent=name;$('#filters').append(btn)
@@ -41,7 +41,10 @@ for(const name of ['All projects','Azure','PySpark','Power BI','SQL','Streaming'
  all('#filters button').forEach(b=>b.setAttribute('aria-pressed',b===btn))
  const shown=projects.filter((p,i)=>name==='All projects'||p[1].includes(name))
  $('#count').textContent='Showing '+shown.length+' of '+projects.length+' entries'
- $('#cards').innerHTML=shown.map(item=>{const [title,tech,desc,more,repo]=item;return `<article><small>${tech}</small><h3>${title}</h3><p>${desc}</p><div class="flow">${paths[projects.indexOf(item)].split('|').map(x=>'<span>'+x+'</span>').join('')}</div>${item===projects[0]?'<a class="shot" href="retail.png" target="_blank"><img loading="lazy" src="retail.png" alt="Retail Data Factory pipeline with four copy activities">View full pipeline screenshot</a>':''}<details><summary>${tech==='Concept'?'Proposed analysis':'Project details'}</summary><p>${more}</p></details>${repo?'<a target="_blank" rel="noopener" href="https://github.com/rajashekhar9390/'+repo+'">View on GitHub</a>':''}</article>`}).join('')
+ const featured=shown.some(item=>item[4]==='FinStream-360')
+ $('#banking').hidden=!featured
+ if(featured)requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')))
+ $('#cards').innerHTML=shown.filter(item=>item[4]!=='FinStream-360').map(item=>{const [title,tech,desc,more,repo]=item;return `<article><small>${tech}</small><h3>${title}</h3><p>${desc}</p><div class="flow">${paths[projects.indexOf(item)].split('|').map(x=>'<span>'+x+'</span>').join('')}</div>${repo==='Retail-Sales-Analytics-Azure'?'<a class="shot" href="retail.png" target="_blank"><img loading="lazy" src="retail.png" alt="Retail Data Factory pipeline with four copy activities">View full pipeline screenshot</a>':''}<details><summary>${tech==='Concept'?'Proposed analysis':'Project details'}</summary><p>${more}</p></details>${repo?'<a target="_blank" rel="noopener" href="https://github.com/rajashekhar9390/'+repo+'">View on GitHub</a>':''}</article>`}).join('')
  }
 }
 $('#filters button').click()

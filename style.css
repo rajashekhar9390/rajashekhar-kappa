@@ -44,3 +44,22 @@ footer,.bar{justify-content:space-between;font-size:14px;padding-block:24px}dial
 #stack i{height:54px;flex-basis:54px;font-size:13px}
 @media(max-width:1040px){#stack>div{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){#stack>div{grid-template-columns:1fr}#stack i{height:59px;flex-basis:59px}}
+
+#home{padding-top:clamp(38px,5vw,76px)}
+.hero h1{margin:24px 0 20px}
+.hero .lead{line-height:1.32;margin-bottom:16px}
+.hero .meta{font-size:clamp(16px,1.24vw,18px);max-width:590px;line-height:1.65}
+.hero b{color:white}
+.availability{font-size:15px;margin:16px 0;color:var(--gold);font-weight:600}
+.stats{margin-top:44px;padding-top:30px;border-top:1px solid var(--line)}
+.codes{display:block;font-size:12px;letter-spacing:.025em;color:var(--gold)}
+.learning p{border-left:2px solid var(--line);padding-left:22px}
+.learning p strong{display:block;margin-bottom:5px}
+#banking{margin-bottom:26px;background:linear-gradient(145deg,#161337,#0a0530);border-color:#524770}
+#banking p{max-width:980px}
+#banking .btn{color:var(--bg)}
+#banking[hidden]{display:none}
+#cards article,#background .row,#about .split>div,.hero>div{min-width:0}
+#skills,#contact{background:var(--alt)}
+#background{background:var(--bg)}
+@media(max-width:760px){.hero .actions{justify-content:center}.availability{font-size:14px}.hero .actions>*{padding:9px 12px;font-size:14px}.stats{margin-top:36px}.learning{margin-top:32px}.hero{gap:28px}.hero .portrait{width:min(62vw,320px)}}
