@@ -1,4 +1,15 @@
 const $=s=>document.querySelector(s), all=s=>document.querySelectorAll(s)
+function updateExperience(now=new Date()){
+ const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',year:'numeric',month:'numeric',day:'numeric'}).formatToParts(now).map(p=>[p.type,Number(p.value)]))
+ const months=(parts.year-2025)*12+parts.month-5-(parts.day<26?1:0)
+ const years=Math.floor(months/12), m=months%12
+ const ongoing=years+1
+ const suffix=ongoing%100>=11&&ongoing%100<=13?'th':({1:'st',2:'nd',3:'rd'}[ongoing%10]||'th')
+ $('#tenure').textContent=[years?years+(years===1?' yr':' yrs'):'',m?m+(m===1?' mo':' mos'):''].filter(Boolean).join(' ')
+ $('#workYear').textContent=ongoing+suffix+' year'
+}
+updateExperience()
+setInterval(updateExperience,3600000)
 const groups=[
 ['Programming','Languages',['SQL|SQL & Advanced SQL','PY|Python','PS|PySpark','SQL|Spark SQL']],
 ['Azure','Cloud Services',['ADF|Azure Data Factory (ADF)','DB|Azure Databricks','ADLS|Azure Data Lake Storage Gen2 (ADLS)','SQL|Azure SQL Database','SYN|Azure Synapse Analytics','Blob|Azure Blob Storage','KV|Azure Key Vault','FX|Azure Functions','MON|Azure Monitor','EH|Azure Event Hubs']],
@@ -15,10 +26,14 @@ const projects=[
 ['Tokyo Olympics analytics','Azure · PySpark · SQL · Power BI','I prepared Olympic results for comparing medal counts and participation across countries and sports.','Azure Data Factory copies the source files into ADLS Gen2. A Databricks notebook uses PySpark to standardize the data before Azure Synapse SQL queries the transformed files for reporting.','Tokyo-Olympic-Azure-Data-Engineering'],
 ['Retail sales analysis in SQL','SQL · Data analysis','I explored which product categories drove revenue and when customers placed the most orders.','I created a relational sales table, checked for missing values and used SQL to answer ten business questions. The queries group orders by shift, compare monthly sales and rank customers by total spend.','Sql_Retail_sales_project'],
 ['Real-time fraud detection','Azure · Streaming','Designed a pipeline to flag unusual transaction frequency and watchlist matches as Kafka events arrive.','The design uses Spark Structured Streaming on Azure Databricks to check required fields and count transactions within event-time windows. Customer and watchlist records add context. The planned output is a set of fraud indicators in PostgreSQL.',''],
+['Geospatial Road Network Analysis','GIS · QGIS · Python','Which roads have the most incidents within 50 metres? I tested the question with 12 fictional roads and 120 simulated points.','I matched 64 points to road segments and left 56 outside the distance threshold. Roads 3 and 4 tied with nine matches each. The QGIS map shows how the matching rule works on synthetic data.','Geospatial-Road-Network-Analysis'],
+['DataPulse AI','Data quality · JavaScript','I built an offline tool to reconcile retail orders with payments and flag records that need correction.','Of 320 sample orders, 288 passed validation and 32 were rejected. The tool flagged three unusual amounts among the accepted orders and lets reviewers inspect payment mismatches and export rejected rows.','datapulse-ai'],
+['UseFirst','JavaScript · Offline app','I built a pantry and meal planner that highlights groceries nearing their use-by date and tracks the value of food used or discarded.','Households can prioritize items due within two days, log partial quantities and plan meals from what remains. The app runs locally in a browser without an account.','usefirst'],
 ['Bakehouse analytics','Concept','An early idea for exploring bakery sales by product and time of day.','The repository currently contains an introductory README. The proposed analysis would compare product demand by hour to help plan baking schedules.','db_bakehouse_analytics']]
-const paths=['Azure SQL + API|Data Factory|Delta Lake|Power BI','Road data|Databricks|Azure SQL|Power BI','USGS feed|Auto Loader|PySpark|Delta Lake','Olympics CSV|ADLS Gen2|PySpark|Synapse','Sales table|SQL checks|Aggregation|Sales trends','Kafka|Spark|Delta Lake|PostgreSQL','Sales data|Products|Hourly totals|Demand']
+const paths=['Azure SQL + API|Data Factory|Delta Lake|Power BI','Road data|Databricks|Azure SQL|Power BI','USGS feed|Auto Loader|PySpark|Delta Lake','Olympics CSV|ADLS Gen2|PySpark|Synapse','Sales table|SQL checks|Aggregation|Sales trends','Kafka|Spark|Delta Lake|PostgreSQL','Roads|Incidents|50 m match|QGIS map','Orders|Payments|Validation|Review','Pantry|Due dates|Meals|Usage','Sales data|Products|Hourly totals|Demand']
 
-for(const name of ['All projects','Azure','PySpark','Power BI','SQL','Streaming']){
+$('#projectTotal').textContent=projects.length
+for(const name of ['All projects','Azure','PySpark','Power BI','SQL','Streaming','GIS','JavaScript']){
  const btn=document.createElement('button');btn.textContent=name;$('#filters').append(btn)
  btn.onclick=()=>{
  all('#filters button').forEach(b=>b.setAttribute('aria-pressed',b===btn))
@@ -36,3 +51,4 @@ $('.paper img').onclick=e=>e.target.classList.toggle('zoom')
 const address='krajashekhar36@gmail.com'
 $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(address);$('#copy').textContent='Copied';setTimeout(()=>$('#copy').textContent='Copy email',2000)}catch{prompt('Copy email address',address)}}
 $('form').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target);window.open('https://mail.google.com/mail/?'+new URLSearchParams({view:'cm',fs:1,to:address,su:'Portfolio inquiry from '+f.get('sender'),body:f.get('message')+'\n\n'+f.get('sender')+'\n'+f.get('email')}),'_blank','noopener')}
+
