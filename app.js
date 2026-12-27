@@ -32,6 +32,8 @@ const projects=[
 ['Bakehouse analytics','Concept','An early idea for exploring bakery sales by product and time of day.','The repository currently contains an introductory README. The proposed analysis would compare product demand by hour to help plan baking schedules.','db_bakehouse_analytics']]
 const paths=['Azure SQL + API|Data Factory|Delta Lake|Power BI','Road data|Databricks|Azure SQL|Power BI','USGS feed|Auto Loader|PySpark|Delta Lake','Olympics CSV|ADLS Gen2|PySpark|Synapse','Sales table|SQL checks|Aggregation|Sales trends','Kafka|Spark|Delta Lake|PostgreSQL','Roads|Incidents|50 m match|QGIS map','Orders|Payments|Validation|Review','Pantry|Due dates|Meals|Usage','Sales data|Products|Hourly totals|Demand']
 
+projects.push(['FinStream 360 · Banking','SQL · Python · Azure Databricks · PySpark · Streaming','Reconciled one million simulated payments against settlement records in a local Python and SQL run.','Processing 13,256 late reversals left 2,775 exceptions. Includes a separate Azure streaming implementation for deployment.','FinStream-360'])
+paths.push('Payments|Version checks|Settlement matching|Dashboard')
 $('#projectTotal').textContent=projects.length
 for(const name of ['All projects','Azure','PySpark','Power BI','SQL','Streaming','GIS','JavaScript']){
  const btn=document.createElement('button');btn.textContent=name;$('#filters').append(btn)
@@ -51,4 +53,5 @@ $('.paper img').onclick=e=>e.target.classList.toggle('zoom')
 const address='krajashekhar36@gmail.com'
 $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(address);$('#copy').textContent='Copied';setTimeout(()=>$('#copy').textContent='Copy email',2000)}catch{prompt('Copy email address',address)}}
 $('form').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target);window.open('https://mail.google.com/mail/?'+new URLSearchParams({view:'cm',fs:1,to:address,su:'Portfolio inquiry from '+f.get('sender'),body:f.get('message')+'\n\n'+f.get('sender')+'\n'+f.get('email')}),'_blank','noopener')}
+
 
