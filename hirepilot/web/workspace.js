@@ -38,8 +38,17 @@ function draftFor(job){
  function update(){
   let text=box.value.trim(),{hit,missing,score}=review(text);
   el('coverage').textContent=score===null?'Paste a full job description to compare recognized skills.':score+'% keyword coverage · '+hit.join(', ')+'\nUnverified terms excluded · '+(missing.join(', ')||'None detected');
-  article.textContent=tailored(text);el('print').disabled=!text;
+  article.textContent=tailored(text);el('word').disabled=el('print').disabled=!text;
  }
+ el('word').onclick=async()=>{
+  const btn=el('word');btn.disabled=true;
+  try{
+   const r=await fetch('/api/packet',{method:'POST',headers:{'X-HirePilot':'1','Content-Type':'application/json'},body:JSON.stringify({jd:box.value,format:'docx'})});
+   if(!r.ok||!r.headers.get('Content-Type')?.includes('wordprocessingml'))throw Error();
+   const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download='Azure_Data_Engineer.docx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+  }catch{el('coverage').textContent='Word service unavailable. Use Print / PDF or the Python client.'}
+  finally{btn.disabled=!box.value.trim()}
+ };
  box.oninput=update;update();modal.showModal();
  el('print').onclick=()=>{modal.close();window.print()};
 }
@@ -89,11 +98,17 @@ function answersPanel(){
   }
  }
  node(toolbar,'button','Screening answers').onclick=()=>{list();modal.showModal()};
- el('keep').onclick=()=>{
+ fetch('/api/answers',{cache:'no-store'}).then(r=>r.json()).then(data=>{Object.assign(answers,data);list()}).catch(()=>{msg.textContent='Using device answers.'});
+ el('keep').onclick=async()=>{
   if(!key(q.value)||!v.value.trim()||/password|otp|secret|token|passcode/i.test(q.value)){msg.textContent='Use a non-sensitive screening question and answer.';return}
   const name=Object.keys(answers).find(x=>key(x)===key(q.value))||q.value.trim();
   answers[name]=v.value.trim();localStorage.setItem('hpAnswers',JSON.stringify(answers));
-  q.value=v.value='';msg.textContent='Saved on this device.';list()
+  q.value=v.value='';list();msg.textContent='Saving…';
+  try{
+   const r=await fetch('/api/answers',{method:'POST',headers:{'X-HirePilot':'1','Content-Type':'application/json'},body:JSON.stringify({question:name,answer:answers[name]})});
+   if(!r.ok||!(await r.json()).saved)throw Error();
+   msg.textContent='Saved to your private account.'
+  }catch{msg.textContent='Saved only on this device. Retry to sync.'}
  };
  window.lookup=s=>Object.entries(answers).find(([name])=>key(name)===key(s))?.[1];
 }

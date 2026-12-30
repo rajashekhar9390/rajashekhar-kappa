@@ -4,7 +4,7 @@ Two independent clients for monitoring public employer listings. This repository
 
 ## Browser dashboard
 
-Serve the web folder locally with `python -m http.server 8080 --bind 127.0.0.1 --directory web` and open http://127.0.0.1:8080. Refresh jobs to query public boards. Browser access depends on provider CORS settings. Optional two-minute checks run while the tab is visible. Save listings, record status changes and export a JSON tracker. Screening answers are saved in local browser storage. Enter an exact saved question in Ask HirePilot to retrieve its answer. Never enter passwords or one-time codes. Tailor resume accepts a job description and prints a single-column PDF using the sample profile. Never deploy your own resume on a public server.
+Serve the web folder locally with `python -m http.server 8080 --bind 127.0.0.1 --directory web` and open http://127.0.0.1:8080. Refresh jobs to query public boards. Browser access depends on provider CORS settings. Optional two-minute checks run while the tab is visible. Save listings, record status changes and export a JSON tracker. Screening answers synchronize with the owner-only Worker when available and can also be stored on the device. Enter an exact saved question in Ask HirePilot to retrieve its answer. Never enter passwords or one-time codes. Tailor resume accepts a job description and prints a single-column PDF using the sample profile. Never deploy your own resume on a public server.
 
 Status changes reflect manual entries. This tool does not authenticate to portals, send applications or sync with a ChatGPT task. Keyword coverage is an estimate over a limited vocabulary. Always check experience, location and education requirements against the full posting.
 
@@ -54,6 +54,14 @@ Keep resume.txt, settings.json, the database and generated documents on a protec
 
 Run `node scripts/compose.mjs` and `node scripts/check.mjs` with Node 24. The generated worker/index.js embeds the assets and sample profile. Keep this generated file out of Git. Use an owner-only authenticated hosting boundary for every route. Never expose the Worker directly to the public. It relies on the hosting platform for authentication. Bind private object storage as BUCKET (R2 API). The static client can still refresh supported feeds directly if the server is unavailable.
 
-POST /api/scan with X-HirePilot set to 1 refreshes 13 public employer feeds. GET /api/latest reads the last stored scan. An external scheduler must call the scan endpoint for unattended checks. A scan only identifies candidates for review. Scan times are Unix seconds rendered in IST. The web client's saved jobs, custom answers and manual tracker remain on that device.
+POST /api/scan with X-HirePilot set to 1 refreshes 13 public employer feeds. GET /api/latest reads the last stored scan. An external scheduler must call the scan endpoint for unattended checks. A scan only identifies candidates for review. Scan times are Unix seconds rendered in IST. The web client's saved jobs and manual tracker remain on that device.
 
 GET /api/applications reads the private application log. An authorized application client must reserve a requisition before applying. POST a JSON object with company, title, req (string), url, posted, seen and stage reserved. Keep the returned reservation for the outcome. A conflict blocks duplicate submission. Report confirmed only with submitted time and external confirmation evidence. Mark uncertain deliveries as uncertain and do not retry. The ledger validates data presence and cannot independently authenticate an employer acknowledgement. The worker does not send email or log into third-party sites. The mock tests use no real applications.
+
+## Application preparation
+
+An owner-only client can POST JSON to /api/packet with the verified JD in jd and an array of questions in questions. The response includes a tailored resume, matching and missing terms, and saved answers. Unrecognized questions return null. Add the field format with value docx to receive a Word document instead. Pass X-HirePilot set to 1 on POST. Browser users can choose Tailor resume, paste a JD, then Download Word.
+
+GET /api/answers reads the private answer bank. POST a non-sensitive question and answer to update it. Never expose these endpoints on public hosting. Tests use mock storage and never send applications. To check the DOCX independently, set TEST_DOCX to a temporary filename before running the Node checks and open the result with python-docx.
+
+The application client must preserve the original job identity and timestamps for the lifetime of a reservation. Uncertain delivery cannot be reset to blocked. Confirm only after verification. The private scheduled client and Gmail account are separate from this source distribution.

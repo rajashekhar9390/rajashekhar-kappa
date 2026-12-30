@@ -45,11 +45,14 @@ async function ledger(req,bucket){
  const item=await req.json();
  if(!['reserved','confirmed','blocked','uncertain'].includes(item.stage)||!['company','title','req','url'].every(k=>typeof item[k]==='string'&&item[k].trim()&&item[k].length<1500)||!URL.canParse(item.url)||new URL(item.url).protocol!=='https:')return json({error:'Invalid job'},400);
  const id=refKey(item);
- if(!id||!item.req.trim()||!Number.isFinite(item.posted)||!Number.isFinite(item.seen))return json({error:'Missing timestamps'},400);
+ if(log[id]&&item.stage!=='reserved'&&['posted','seen','url','title'].some(k=>item[k]!==log[id][k]))return json({error:'Use original reservation details'},409);
+ if(log[id]?.stage==='uncertain'&&item.stage!=='confirmed')return json({error:'Verify delivery before resolving'},409);
+ if(item.stage==='reserved'&&Object.values(log).some(x=>x.url.split('#')[0]===item.url.split('#')[0]&&x.stage!=='blocked'))return json({error:'Listing already recorded'},409);
+ if(!id||!item.req.trim()||!Number.isFinite(item.posted)||!Number.isFinite(item.seen)||item.seen<item.posted||item.seen>Date.now()/1000+60)return json({error:'Missing timestamps'},400);
  if(item.stage==='reserved'&&(Date.now()/1000-item.posted>86400||item.posted>Date.now()/1000))return json({error:'Outside 24h window'},400);
  if(log[id]?.stage==='confirmed'||(item.stage==='reserved'&&log[id]&&log[id].stage!=='blocked'))return json({error:'Already recorded'},409);
  if(item.stage!=='reserved'&&(!log[id]||log[id].reservation!==item.reservation))return json({error:'Reservation required'},409);
- if(item.stage==='confirmed'&&(!Number.isFinite(item.submitted)||item.submitted<item.posted||item.submitted>Date.now()/1000+60||typeof item.evidence!=='string'||!item.evidence.trim()))return json({error:'Confirmation required'},400);
+ if(item.stage==='confirmed'&&(!Number.isFinite(item.submitted)||item.submitted<item.seen||item.submitted>Date.now()/1000+60||typeof item.evidence!=='string'||!item.evidence.trim()))return json({error:'Confirmation required'},400);
  const {company,title,url,req:ref,posted,seen,stage}=item;
  log[id]={company,title,url,req:ref,posted,seen,stage,reservation:stage==='reserved'?crypto.randomUUID():item.reservation,submitted:stage==='confirmed'?item.submitted:null,evidence:String(item.evidence||'').slice(0,240)};
  const saved=await bucket.put(file,JSON.stringify(log),{onlyIf:record?{etagMatches:record.etag}:{etagDoesNotMatch:'*'}});
@@ -58,6 +61,8 @@ async function ledger(req,bucket){
 export default {async fetch(request,env){
  const u=new URL(request.url),p=u.pathname;
  if(request.method==='POST'&&(request.headers.get('X-HirePilot')!=='1'||(request.headers.get('Origin')&&request.headers.get('Origin')!==u.origin)))return json({error:'Forbidden'},403);
+ if(p==='/api/packet'&&request.method==='POST')return packet(request,env.BUCKET);
+ if(p==='/api/answers'&&['GET','POST'].includes(request.method))return memory(request,env.BUCKET);
  if(p==='/api/scan'&&request.method==='POST')return scan(env.BUCKET);
  if(p==='/api/latest'&&request.method==='GET')return json(await stored(env.BUCKET,'scan.json',null));
  if(p==='/api/applications'&&['POST','GET'].includes(request.method))return ledger(request,env.BUCKET);
