@@ -1,0 +1,22 @@
+{
+  "boards": [
+    "ashby:openai",
+    "ashby:ramp",
+    "greenhouse:databricks",
+    "greenhouse:stripe",
+    "greenhouse:twilio",
+    "greenhouse:reddit",
+    "greenhouse:airbnb",
+    "greenhouse:groww",
+    "greenhouse:cloudflare",
+    "greenhouse:okta",
+    "greenhouse:mongodb",
+    "greenhouse:rubrik",
+    "greenhouse:zscaler",
+    "adzuna:in"
+  ],
+  "interval_seconds": 120,
+  "answers": {
+    "Current employer": "Example Company"
+  }
+}

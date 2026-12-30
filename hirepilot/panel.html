@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HirePilot · Personal</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#172440;font:15px/1.5 system-ui,sans-serif}header{background:#11213f;color:white;padding:17px 5%;display:flex;align-items:center;gap:12px}header b{font-size:22px;letter-spacing:-.7px}header span{margin-left:auto;color:#bcd0e5;font-size:12px}svg{background:#57e5bf;border-radius:11px;padding:7px}main{max-width:970px;margin:auto;padding:26px 18px}small,time{font-size:13px;color:#52647e}h1{letter-spacing:-1px;font-size:clamp(23px,4vw,34px);margin:0}section,article{background:white;border:1px solid #dce3ed;border-radius:16px;padding:18px;margin:14px 0}#stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}#stats div{background:white;padding:15px;border:1px solid #dce3ed;border-radius:15px}strong{display:block;font-size:27px}#stats div:first-child{background:#14395a;color:white}button,input{font:inherit;border:1px solid #d7dfeb;border-radius:10px;padding:9px 13px;background:white;color:inherit}button{cursor:pointer;font-size:14px}button:hover,button.on,form button{background:#1556b6;color:white}input{min-width:0;flex:1}form,nav{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}#chat{max-height:205px;overflow:auto}#chat p{margin:7px 0;color:#155b54;background:#eafaf6;padding:10px;border-radius:9px;white-space:pre-line}#chat p.me{color:#274788;background:#eff4ff;margin-left:12%}article b{display:block;font-size:17px}article{margin:8px 0;overflow-wrap:anywhere}a{color:#1258b2;text-decoration:none}article span{color:#52647e;font-size:12px}#search{width:100%;margin:12px 0 2px}summary{cursor:pointer}footer{color:#62718a;font-size:13px;margin:16px 0} @media(max-width:620px){#stats{grid-template-columns:1fr 1fr}main{padding:18px 12px}section{padding:12px}header span{max-width:132px}button{font-size:13px;padding:9px}input{font-size:16px}}
+</style>
+<header><svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true"><path fill="#11213f" d="M1 11L23 1 14 23 10 14 19 5 8 12Z"/></svg><b>HirePilot</b><span id="mode"></span></header>
+<main><h1>HirePilot dashboard</h1><small>Azure Data Engineer · India · Hyderabad first</small><div id="stats"></div><time id="when"></time>
+<section><b>Ask HirePilot</b><div id="chat" aria-live="polite"></div><form><input id="q" placeholder="Hyderabad lo jobs unnaya?" required aria-label="Ask about this scan"><button>Ask ↗</button></form><nav id="chips"></nav></section>
+<details><summary id="summary"></summary><div id="feeds"></div></details>
+<nav id="tabs"></nav><input type="search" id="search" aria-label="Filter jobs" placeholder="Filter by company, role, city or skill"><div id="list"></div>
+<footer>Local scan results only · Times in IST · No applications submitted by this app. ChatGPT task activity is separate. Answers use saved records and keyword rules.</footer></main>
+<script>
+const D=__DATA__, el=id=>document.getElementById(id), fmt=t=>t?new Date(t*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'medium'}):'Unknown';
+function node(parent,tag,txt,cls){let n=document.createElement(tag);n.textContent=txt;if(cls)n.className=cls;parent.append(n);return n}
+let jobs=D.jobs, fresh=jobs.filter(j=>j.posted&&D.at-j.posted>=0&&D.at-j.posted<=86400),matches=fresh.filter(j=>['FAST','BACKLOG'].includes(j.state)),drafts=jobs.filter(j=>j.draft);
+el('mode').textContent=D.snapshot?'Scan snapshot':'Local dashboard';
+el('when').textContent='Last scan · '+fmt(D.at)+' IST';
+for(let [v,k] of [[Object.values(D.sources).reduce((a,b)=>a+(b||0),0).toLocaleString('en-IN'),'Listings scanned'],[fresh.length,'Last 24h · tracked'],[matches.length,'Potential matches'],[drafts.length,'Resume drafts']]){let n=node(el('stats'),'div','');node(n,'strong',v);node(n,'span',k)}
+el('summary').textContent=Object.values(D.sources).filter(x=>x!==null).length+' sources checked · View details';
+for(let [s,v] of Object.entries(D.sources))node(el('feeds'),'p',s+' · '+(v??'Unavailable'));
+let groups={'Matches':matches,'Last 24h':fresh,'Drafts':drafts,'All tracked':jobs},active='Matches';
+function show(k){active=k;for(let b of el('tabs').children)b.className=b.textContent===k?'on':'';let l=el('list');l.replaceChildren();let rows=groups[k].filter(j=>[j.title,j.location,j.skills,j.company].join(' ').toLowerCase().includes(el('search').value.toLowerCase()));if(!rows.length)node(l,'article',k==='Matches'&&!matches.length?'No qualifying matches in this scan. Open All tracked to see older listings and timestamps.':'No results for this view.');
+for(let j of rows){let a=node(l,'article','');node(a,'span',j.company.toUpperCase()+'  ·  '+j.state.replaceAll('_',' '));node(a,'b',j.title);node(a,'div',j.location);node(a,'p','Posted '+fmt(j.posted)+' · Detected '+fmt(j.seen)+' IST');if(j.skills)node(a,'p',j.skills);if(j.url.startsWith('https://'))node(a,'a','View listing ↗').href=j.url;if(j.draft&&!D.snapshot)node(a,'a',' · Resume DOCX').href='drafts/'+j.id+'.docx'}}
+for(let k of Object.keys(groups))node(el('tabs'),'button',k).onclick=()=>{el('search').value='';show(k)};
+el('search').oninput=()=>show(active);show(active);
+function say(t,c){node(el('chat'),'p',t,c);el('chat').scrollTop=el('chat').scrollHeight}
+say('Ee scan lo '+matches.length+' potential matches unnayi. Jobs, resumes, applications gurinchi adagachu.');
+function ask(t){say(t,'me');let s=t.toLowerCase();el('search').value='';
+if(/hyderabad|hyd\b/.test(s)){el('search').value='hyderabad';show('Last 24h');say('Hyderabad lo last 24 hours lo '+fresh.filter(j=>/hyderabad/i.test(j.location)).length+' tracked listings unnayi.')}
+else if(/resume|draft/.test(s)){show('Drafts');say(drafts.length+' resume drafts ready.')}
+else if(/appl|submit/.test(s))say('Ee local app nunchi 0 applications submit ayyayi. ChatGPT task results ikkada sync avvavu.')
+else if(/all|anni|old/.test(s)){show('All tracked');say(jobs.length+' tracked listings. Posted and detected times kindha unnayi.')}
+else if(/match|job|fresh|status/.test(s)){show('Matches');say(matches.length+' potential matches. '+matches.filter(j=>j.state==='FAST').length+' scan time ki 10 minutes lopu unnayi.')}
+else say('Try Hyderabad jobs, Matches, All jobs, Resume drafts or Applied.')}
+document.querySelector('form').onsubmit=e=>{e.preventDefault();ask(el('q').value);el('q').value=''};
+for(let t of ['Hyderabad jobs','All jobs','Resume drafts','Applied'])node(el('chips'),'button',t).onclick=()=>ask(t);
+</script></html>

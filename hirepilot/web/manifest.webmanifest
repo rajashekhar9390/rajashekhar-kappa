@@ -1,0 +1,1 @@
+{"name": "HirePilot Personal", "short_name": "HirePilot", "start_url": "./", "display": "standalone", "background_color": "#f4f6fa", "theme_color": "#11213f", "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml"}]}

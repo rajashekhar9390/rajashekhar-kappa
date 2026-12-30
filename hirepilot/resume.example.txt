@@ -1,0 +1,26 @@
+Example Candidate
+Data Engineer
+City | candidate@example.com
+
+PROFESSIONAL SUMMARY
+Data engineer with hands-on experience in batch pipelines.
+
+TECHNICAL SKILLS
+SQL, Python, Azure, Databricks
+Synapse Analytics, Power BI
+
+PROFESSIONAL EXPERIENCE
+Analyst | Example Company | 2024 - Present
+• Validated imported records with SQL.
+
+DATA ENGINEERING PROJECTS
+Sales reporting
+• Transformed sales data using Python and Databricks.
+Warehouse analysis
+• Queried tables with Synapse Analytics.
+
+CERTIFICATIONS
+Example certificate
+
+EDUCATION
+Example degree

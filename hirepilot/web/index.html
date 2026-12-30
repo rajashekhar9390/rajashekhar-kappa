@@ -1,0 +1,80 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><meta name="theme-color" content="#11213f"><title>HirePilot · Personal</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#172440;font:16px/1.5 system-ui,sans-serif}header{background:#11213f;color:white;padding:17px 5%;display:flex;align-items:center;gap:12px}header b{font-size:22px;letter-spacing:-.7px}header span{margin-left:auto;color:#bcd0e5;font-size:12px}svg{background:#57e5bf;border-radius:11px;padding:7px}main{max-width:970px;margin:auto;padding:26px 18px}small,time{font-size:13px;color:#52647e}h1{letter-spacing:-1px;font-size:clamp(23px,4vw,34px);margin:0}section,article{background:white;border:1px solid #dce3ed;border-radius:16px;padding:18px;margin:14px 0}#stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}#stats div{background:white;padding:15px;border:1px solid #dce3ed;border-radius:15px}strong{display:block;font-size:27px}#stats div:first-child{background:#14395a;color:white}button,input{font:inherit;border:1px solid #d7dfeb;border-radius:10px;padding:9px 13px;background:white;color:inherit}button{cursor:pointer;font-size:14px}button:hover,button.on,form button{background:#1556b6;color:white}input{min-width:0;flex:1}form,nav{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}#chat{max-height:205px;overflow:auto}#chat p{margin:7px 0;color:#155b54;background:#eafaf6;padding:10px;border-radius:9px;white-space:pre-line}#chat p.me{color:#274788;background:#eff4ff;margin-left:12%}article b{display:block;font-size:17px}article{margin:8px 0;overflow-wrap:anywhere}article button{margin-left:16px}a{color:#1258b2;text-decoration:none}article span{color:#52647e;font-size:12px}#search{width:100%;margin:12px 0 2px}summary{cursor:pointer}footer{color:#62718a;font-size:13px;margin:16px 0} @media(max-width:620px){#stats{grid-template-columns:1fr 1fr}main{padding:18px 12px}section{padding:12px}header span{max-width:132px}button{font-size:13px;padding:9px}input{font-size:16px}}
+
+select,textarea{font:inherit;border:1px solid #c6d2e1;padding:9px;border-radius:10px;background:white;color:#14395a}
+dialog{border:0;border-radius:18px;color:#172440;width:min(740px,94%);padding:20px}
+dialog::backdrop{background:#122441aa}textarea{width:100%;margin-top:12px}#coverage{white-space:pre-line;color:#185f57}#paper{white-space:pre-wrap;font:11pt/1.32 Arial;color:black}#actions button:first-child{background:#0c685b;color:white}article nav{margin-bottom:8px}article nav button{margin:0}
+@media print{body>*:not(#paper){display:none!important}#paper{display:block!important}body{background:white}@page{margin:15mm}}
+@media screen{#paper{display:none}}
+</style>
+<header><svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true"><path fill="#11213f" d="M1 11L23 1 14 23 10 14 19 5 8 12Z"/></svg><b>HirePilot</b><span id="mode"></span></header>
+<main><h1>HirePilot dashboard</h1><small>Azure Data Engineer · India · Hyderabad first</small><div id="stats"></div><time id="when"></time><nav><button class="on" id="refresh">Refresh jobs</button><button onclick="localStorage.removeItem('hpData');location.reload()">Original scan</button></nav><small id="info">Refresh checks supported company feeds while this page is open. Saved jobs stay on this device.</small>
+<nav id="actions"></nav><small>Automatic checks require this tab to stay visible. Tracker entries are manual and saved on this device.</small><section><b>Ask HirePilot</b><div id="chat" aria-live="polite"></div><form><input id="q" placeholder="Hyderabad lo jobs unnaya?" required aria-label="Ask about this scan"><button>Ask ↗</button></form><nav id="chips"></nav></section>
+<details><summary id="summary"></summary><div id="feeds"></div></details>
+<nav id="tabs"></nav><input type="search" id="search" aria-label="Filter jobs" placeholder="Filter by company, role, city or skill"><div id="list"></div>
+<footer>Potential matches require full eligibility checks · Times in IST · No applications submitted by this app. ChatGPT task activity is separate. Answers use saved records and keyword rules.</footer></main>
+<dialog id="answers"><b>Screening answers</b><p>Ask HirePilot a saved question to reuse its answer. Edits stay on this device. Never enter passwords or security codes.</p><input id="question" style="width:100%" placeholder="Question" aria-label="Question"><textarea id="value" placeholder="Your verified answer" aria-label="Answer"></textarea><nav><button id="keep" class="on">Save answer</button><button onclick="document.getElementById('answers').close()">Close</button></nav><small id="note" role="status"></small><div id="savedQuestions"></div></dialog><dialog id="editor"><b id="role"></b><textarea aria-label="Job description" id="jd" placeholder="Paste job description" rows="9"></textarea><p id="coverage"></p><small>Keyword coverage is a guide. Verify eligibility and use Print → Save as PDF. Disable browser headers and footers.</small><nav><button id="print" class="on">Print resume / PDF</button><button onclick="document.getElementById('editor').close()">Close</button></nav></dialog><div id="paper"></div>
+<script src="profile.js"></script><script src="workspace.js"></script><script>
+const D=JSON.parse(localStorage.getItem('hpData')||'null')||{"at": null, "sources": {"ashby:openai": null, "ashby:ramp": null, "greenhouse:databricks": null, "greenhouse:stripe": null, "greenhouse:twilio": null, "greenhouse:reddit": null, "greenhouse:airbnb": null, "greenhouse:groww": null, "greenhouse:cloudflare": null, "greenhouse:okta": null, "greenhouse:mongodb": null, "greenhouse:rubrik": null, "greenhouse:zscaler": null}, "jobs": [], "snapshot": true}, el=id=>document.getElementById(id), fmt=t=>t?new Date(t*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'medium'}):'Unknown';
+function node(parent,tag,txt,cls){let n=document.createElement(tag);n.textContent=txt;if(cls)n.className=cls;parent.append(n);return n}
+const saved=JSON.parse(localStorage.getItem('hpSaved')||'{}');
+function saveJob(j){if(saved[j.url])delete saved[j.url];else saved[j.url]=j;localStorage.setItem('hpSaved',JSON.stringify(saved));groups.Saved=Object.values(saved);show(active)}
+async function refresh(){
+ const btn=el('refresh'),info=el('info');btn.disabled=true;info.textContent='Checking employer feeds…';
+ try{
+ const data=structuredClone(D);data.at=Date.now()/1000;data.snapshot=false;
+ let count=0,all=[];
+ await Promise.all(Object.keys(data.sources).map(async src=>{
+ let [type,co]=src.split(':');data.sources[src]=null;
+ try{
+ let url=type==='ashby'?'https://api.ashbyhq.com/posting-api/job-board/'+co:'https://boards-api.greenhouse.io/v1/boards/'+co+'/jobs?content=true';
+ let r=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(20000)});
+ if(!r.ok)throw Error();
+ let rows=(await r.json()).jobs;let candidates=[];
+ for(let row of rows){
+ let title=row.title||'',link=row.jobUrl||row.absolute_url||'';
+ if(!roleTitle(title)||!link.startsWith('https://')||row.isListed===false)continue;
+ let posted=Date.parse(row.publishedAt||row.first_published||'')/1000||null,age=data.at-posted;
+ let loc=row.location?.name||String(row.location||''),text=title+' '+(row.descriptionPlain||row.content||'');
+ text=text.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/<[^>]*>/g,' ').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
+ let {hit:skills,score}=review(text);
+ let state=!posted||age<0?'TIME_UNKNOWN':age>86400?'EXPIRED':!/india|hyderabad|bangalore|bengaluru|pune|chennai|delhi|gurugram|mumbai|noida/i.test(loc)?'LOCATION_REVIEW':experienceReview(title,text)?'EXPERIENCE_REVIEW':score<70||skills.length<3||!/azure|adf|synapse|adls/i.test(text)?'LOW_MATCH':age<=600?'FAST':'BACKLOG';
+ let item={company:co,url:link,req:row.id||null};
+ const known=[...D.jobs,...Object.values(saved),...Object.values(changes)].find(j=>j.url===link||refKey(j)===refKey(item));
+ candidates.push({req:item.req,coverage:score,jd:age<=86400?text.slice(0,18000):"",title,company:co,source:src,url:link,location:loc,skills:skills.join(', '),posted,seen:known?.seen||data.at,state})
+ }
+ all.push(...candidates);data.sources[src]=rows.length;count++;
+ }catch{}
+ }));
+ if(!count){info.textContent='Feeds unavailable in this browser. Showing the last saved scan.';return}
+ data.jobs=Array.from(new Map(all.map(j=>[refKey(j),j])).values()).sort((a,b)=>b.posted-a.posted);
+ localStorage.setItem('hpData',JSON.stringify(data));location.reload();
+ }catch{info.textContent='Refresh failed. Keeping the last scan.'}finally{btn.disabled=false}
+}
+el('refresh').onclick=refresh;
+
+let jobs=D.jobs, fresh=jobs.filter(j=>j.posted&&Date.now()/1000-j.posted>=0&&Date.now()/1000-j.posted<=86400),matches=fresh.filter(actionable),drafts=jobs.filter(j=>j.draft);
+el('mode').textContent=D.snapshot?'Scan snapshot':'Browser scan';
+el('when').textContent='Last scan · '+fmt(D.at)+' IST';
+for(let [v,k] of [[Object.values(D.sources).reduce((a,b)=>a+(b||0),0).toLocaleString('en-IN'),'Listings scanned'],[fresh.length,'Last 24h · tracked'],[matches.length,'Potential matches'],[Object.keys(changes).length,'Tracked by you']]){let n=node(el('stats'),'div','');node(n,'strong',v);node(n,'span',k)}
+el('summary').textContent=Object.values(D.sources).filter(x=>x!==null).length+' sources checked · View details';
+for(let [s,v] of Object.entries(D.sources))node(el('feeds'),'p',s+' · '+(v??'Unavailable'));
+let groups={'Matches':matches,'Last 24h':fresh,'Tracker':Object.values(changes),'Saved':Object.values(saved),'All tracked':jobs},active='Matches';
+function show(k){active=k;for(let b of el('tabs').children)b.className=b.textContent===k?'on':'';let l=el('list');l.replaceChildren();let rows=groups[k].filter(j=>[j.title,j.location,j.skills,j.company].join(' ').toLowerCase().includes(el('search').value.toLowerCase()));if(!rows.length)node(l,'article',k==='Matches'&&!matches.length?'No qualifying matches in this scan. Open All tracked to see older listings and timestamps.':'No results for this view.');
+for(let j of rows){let a=node(l,'article','');node(a,'span',j.company.toUpperCase()+'  ·  '+j.state.replaceAll('_',' '));node(a,'b',j.title);node(a,'div',j.location);node(a,'p','Posted '+fmt(j.posted)+' · Detected '+fmt(j.seen)+' IST');if(j.skills)node(a,'p',(j.coverage!=null?j.coverage+'% keyword coverage · ':'')+j.skills);if(j.url.startsWith('https://'))node(a,'a','View listing ↗').href=j.url;node(a,'button',saved[j.url]?'Unsave':'Save job').onclick=()=>saveJob(j);track(a,j)}}
+for(let k of Object.keys(groups))node(el('tabs'),'button',k).onclick=()=>{el('search').value='';show(k)};
+el('search').oninput=()=>show(active);show(active);setupWorkspace();
+function say(t,c){node(el('chat'),'p',t,c);el('chat').scrollTop=el('chat').scrollHeight}
+say('Ee scan lo '+matches.length+' potential matches unnayi. Jobs, resumes, applications gurinchi adagachu.');
+function ask(t){say(t,'me');let s=t.toLowerCase();el('search').value='';
+if(window.lookup(t)){say(window.lookup(t));return}
+if(/hyderabad|hyd\b/.test(s)){el('search').value='hyderabad';show('Last 24h');say('Hyderabad lo last 24 hours lo '+fresh.filter(j=>/hyderabad/i.test(j.location)).length+' tracked listings unnayi.')}
+else if(/resume|draft/.test(s)){draftFor(null)}
+else if(/appl|submit/.test(s)){show('Tracker');say('Applied ani mark chesina jobs · '+groups.Tracker.filter(j=>j.appliedMarkedIST).length+'. Automatic submissions · 0.')}
+else if(/all|anni|old/.test(s)){show('All tracked');say(jobs.length+' tracked listings. Posted and detected times kindha unnayi.')}
+else if(/match|job|fresh|status/.test(s)){show('Matches');say(groups.Matches.length+' potential matches. '+groups.Matches.filter(j=>j.state==='FAST').length+' scan time ki 10 minutes lopu unnayi.')}
+else say('Try Hyderabad jobs, Matches, All jobs, Tailor resume or Applied.')}
+document.querySelector('form').onsubmit=e=>{e.preventDefault();ask(el('q').value);el('q').value=''};
+for(let t of ['Hyderabad jobs','All jobs','Tailor resume','Applied'])node(el('chips'),'button',t).onclick=()=>ask(t);
+</script></html>

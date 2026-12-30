@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+dashboard.html
+settings.json
+resume.txt
+*.sqlite*
+.env*
+drafts/
+targeted.*
+web/profile.local.js
+*.pdf
+*.docx
