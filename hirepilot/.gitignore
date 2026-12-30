@@ -10,3 +10,4 @@ targeted.*
 web/profile.local.js
 *.pdf
 *.docx
+worker/index.js

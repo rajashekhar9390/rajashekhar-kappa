@@ -9,11 +9,11 @@ dialog::backdrop{background:#122441aa}textarea{width:100%;margin-top:12px}#cover
 @media screen{#paper{display:none}}
 </style>
 <header><svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true"><path fill="#11213f" d="M1 11L23 1 14 23 10 14 19 5 8 12Z"/></svg><b>HirePilot</b><span id="mode"></span></header>
-<main><h1>HirePilot dashboard</h1><small>Azure Data Engineer · India · Hyderabad first</small><div id="stats"></div><time id="when"></time><nav><button class="on" id="refresh">Refresh jobs</button><button onclick="localStorage.removeItem('hpData');location.reload()">Original scan</button></nav><small id="info">Refresh checks supported company feeds while this page is open. Saved jobs stay on this device.</small>
-<nav id="actions"></nav><small>Automatic checks require this tab to stay visible. Tracker entries are manual and saved on this device.</small><section><b>Ask HirePilot</b><div id="chat" aria-live="polite"></div><form><input id="q" placeholder="Hyderabad lo jobs unnaya?" required aria-label="Ask about this scan"><button>Ask ↗</button></form><nav id="chips"></nav></section>
+<main><h1>HirePilot dashboard</h1><small>Azure Data Engineer · India · Hyderabad first</small><div id="stats"></div><time id="when"></time><nav><button class="on" id="refresh">Refresh jobs</button><button onclick="localStorage.removeItem('hpData');location.reload()">Sync latest</button></nav><small id="info">Refresh checks company feeds on the server. Saved jobs stay on this device.</small>
+<nav id="actions"></nav><small>Automatic checks require this tab to stay visible. Tracker entries are manual and saved on this device.</small><section><b>Application log</b><div id="results">Checking confirmations…</div></section><section><b>Ask HirePilot</b><div id="chat" aria-live="polite"></div><form><input id="q" placeholder="Hyderabad lo jobs unnaya?" required aria-label="Ask about this scan"><button>Ask ↗</button></form><nav id="chips"></nav></section>
 <details><summary id="summary"></summary><div id="feeds"></div></details>
 <nav id="tabs"></nav><input type="search" id="search" aria-label="Filter jobs" placeholder="Filter by company, role, city or skill"><div id="list"></div>
-<footer>Potential matches require full eligibility checks · Times in IST · No applications submitted by this app. ChatGPT task activity is separate. Answers use saved records and keyword rules.</footer></main>
+<footer>Potential matches require full eligibility checks · Times in IST · No applications submitted by this app. Confirmation records come from the connected job search. Answers use saved records and keyword rules.</footer></main>
 <dialog id="answers"><b>Screening answers</b><p>Ask HirePilot a saved question to reuse its answer. Edits stay on this device. Never enter passwords or security codes.</p><input id="question" style="width:100%" placeholder="Question" aria-label="Question"><textarea id="value" placeholder="Your verified answer" aria-label="Answer"></textarea><nav><button id="keep" class="on">Save answer</button><button onclick="document.getElementById('answers').close()">Close</button></nav><small id="note" role="status"></small><div id="savedQuestions"></div></dialog><dialog id="editor"><b id="role"></b><textarea aria-label="Job description" id="jd" placeholder="Paste job description" rows="9"></textarea><p id="coverage"></p><small>Keyword coverage is a guide. Verify eligibility and use Print → Save as PDF. Disable browser headers and footers.</small><nav><button id="print" class="on">Print resume / PDF</button><button onclick="document.getElementById('editor').close()">Close</button></nav></dialog><div id="paper"></div>
 <script src="profile.js"></script><script src="workspace.js"></script><script>
 const D=JSON.parse(localStorage.getItem('hpData')||'null')||{"at": null, "sources": {"ashby:openai": null, "ashby:ramp": null, "greenhouse:databricks": null, "greenhouse:stripe": null, "greenhouse:twilio": null, "greenhouse:reddit": null, "greenhouse:airbnb": null, "greenhouse:groww": null, "greenhouse:cloudflare": null, "greenhouse:okta": null, "greenhouse:mongodb": null, "greenhouse:rubrik": null, "greenhouse:zscaler": null}, "jobs": [], "snapshot": true}, el=id=>document.getElementById(id), fmt=t=>t?new Date(t*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'medium'}):'Unknown';
@@ -23,7 +23,11 @@ function saveJob(j){if(saved[j.url])delete saved[j.url];else saved[j.url]=j;loca
 async function refresh(){
  const btn=el('refresh'),info=el('info');btn.disabled=true;info.textContent='Checking employer feeds…';
  try{
- const data=structuredClone(D);data.at=Date.now()/1000;data.snapshot=false;
+ const data=structuredClone(D);data.at=Date.now()/1000;data.snapshot=false;data.cloud=false;
+ try{
+ const result=await fetch('/api/scan',{method:'POST',headers:{'X-HirePilot':'1'}});
+ if(result.ok){const cloud=await result.json();if(cloud.cloud){localStorage.setItem('hpData',JSON.stringify(cloud));location.reload();return}}
+ }catch{}
  let count=0,all=[];
  await Promise.all(Object.keys(data.sources).map(async src=>{
  let [type,co]=src.split(':');data.sources[src]=null;
@@ -55,7 +59,7 @@ async function refresh(){
 el('refresh').onclick=refresh;
 
 let jobs=D.jobs, fresh=jobs.filter(j=>j.posted&&Date.now()/1000-j.posted>=0&&Date.now()/1000-j.posted<=86400),matches=fresh.filter(actionable),drafts=jobs.filter(j=>j.draft);
-el('mode').textContent=D.snapshot?'Scan snapshot':'Browser scan';
+el('mode').textContent=D.snapshot?'Scan snapshot':D.cloud?'Cloud scan':'Browser scan';
 el('when').textContent='Last scan · '+fmt(D.at)+' IST';
 for(let [v,k] of [[Object.values(D.sources).reduce((a,b)=>a+(b||0),0).toLocaleString('en-IN'),'Listings scanned'],[fresh.length,'Last 24h · tracked'],[matches.length,'Potential matches'],[Object.keys(changes).length,'Tracked by you']]){let n=node(el('stats'),'div','');node(n,'strong',v);node(n,'span',k)}
 el('summary').textContent=Object.values(D.sources).filter(x=>x!==null).length+' sources checked · View details';
@@ -71,10 +75,27 @@ function ask(t){say(t,'me');let s=t.toLowerCase();el('search').value='';
 if(window.lookup(t)){say(window.lookup(t));return}
 if(/hyderabad|hyd\b/.test(s)){el('search').value='hyderabad';show('Last 24h');say('Hyderabad lo last 24 hours lo '+fresh.filter(j=>/hyderabad/i.test(j.location)).length+' tracked listings unnayi.')}
 else if(/resume|draft/.test(s)){draftFor(null)}
-else if(/appl|submit/.test(s)){show('Tracker');say('Applied ani mark chesina jobs · '+groups.Tracker.filter(j=>j.appliedMarkedIST).length+'. Automatic submissions · 0.')}
+else if(/appl|submit/.test(s)){show('Tracker');say('Applied ani mark chesina jobs · '+groups.Tracker.filter(j=>j.appliedMarkedIST).length+'. Server confirmations · '+confirmed+'.')}
 else if(/all|anni|old/.test(s)){show('All tracked');say(jobs.length+' tracked listings. Posted and detected times kindha unnayi.')}
 else if(/match|job|fresh|status/.test(s)){show('Matches');say(groups.Matches.length+' potential matches. '+groups.Matches.filter(j=>j.state==='FAST').length+' scan time ki 10 minutes lopu unnayi.')}
 else say('Try Hyderabad jobs, Matches, All jobs, Tailor resume or Applied.')}
 document.querySelector('form').onsubmit=e=>{e.preventDefault();ask(el('q').value);el('q').value=''};
 for(let t of ['Hyderabad jobs','All jobs','Tailor resume','Applied'])node(el('chips'),'button',t).onclick=()=>ask(t);
+let confirmed='pending';
+async function syncCloud(){
+ try{
+  const res=await fetch('/api/applications',{cache:'no-store'});
+  if(!res.ok)throw Error();
+  const rows=await res.json();confirmed=rows.filter(r=>r.stage==='confirmed').length;
+  el('results').textContent=confirmed+' confirmed · '+rows.filter(r=>r.stage==='uncertain').length+' awaiting verification';
+  for(const j of rows.reverse()){
+   let a=node(el('results'),'article','');node(a,'b',j.company+' · '+j.title);node(a,'p',j.stage+' · '+j.req);
+   node(a,'small','Posted '+fmt(j.posted)+' · Detected '+fmt(j.seen)+(j.submitted?' · Submitted '+fmt(j.submitted):'')+' IST');
+   if(j.evidence)node(a,'p',j.evidence);
+  }
+  const newest=await (await fetch('/api/latest',{cache:'no-store'})).json();
+  if(newest?.at>D.at){localStorage.setItem('hpData',JSON.stringify(newest));location.reload()}
+ }catch{if(confirmed==='pending')el('results').textContent='Cloud log unavailable. Local tracker remains available.'}
+}
+syncCloud();
 </script></html>

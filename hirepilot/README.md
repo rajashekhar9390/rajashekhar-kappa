@@ -49,3 +49,11 @@ Use a dedicated Telegram bot with a private chat. Set HP_BOT_TOKEN and HP_CHAT_I
 ## Privacy
 
 Keep resume.txt, settings.json, the database and generated documents on a protected device. They are unencrypted. The ignore file excludes local data from normal Git staging. Do not force-add sensitive files. Never enter credentials or one-time codes as saved answers.
+
+## Optional private cloud backend
+
+Run `node scripts/compose.mjs` and `node scripts/check.mjs` with Node 24. The generated worker/index.js embeds the assets and sample profile. Keep this generated file out of Git. Use an owner-only authenticated hosting boundary for every route. Never expose the Worker directly to the public. It relies on the hosting platform for authentication. Bind private object storage as BUCKET (R2 API). The static client can still refresh supported feeds directly if the server is unavailable.
+
+POST /api/scan with X-HirePilot set to 1 refreshes 13 public employer feeds. GET /api/latest reads the last stored scan. An external scheduler must call the scan endpoint for unattended checks. A scan only identifies candidates for review. Scan times are Unix seconds rendered in IST. The web client's saved jobs, custom answers and manual tracker remain on that device.
+
+GET /api/applications reads the private application log. An authorized application client must reserve a requisition before applying. POST a JSON object with company, title, req (string), url, posted, seen and stage reserved. Keep the returned reservation for the outcome. A conflict blocks duplicate submission. Report confirmed only with submitted time and external confirmation evidence. Mark uncertain deliveries as uncertain and do not retry. The ledger validates data presence and cannot independently authenticate an employer acknowledgement. The worker does not send email or log into third-party sites. The mock tests use no real applications.
