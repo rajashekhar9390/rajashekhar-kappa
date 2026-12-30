@@ -65,3 +65,11 @@ An owner-only client can POST JSON to /api/packet with the verified JD in jd and
 GET /api/answers reads the private answer bank. POST a non-sensitive question and answer to update it. Never expose these endpoints on public hosting. Tests use mock storage and never send applications. To check the DOCX independently, set TEST_DOCX to a temporary filename before running the Node checks and open the result with python-docx.
 
 The application client must preserve the original job identity and timestamps for the lifetime of a reservation. Uncertain delivery cannot be reset to blocked. Confirm only after verification. The private scheduled client and Gmail account are separate from this source distribution.
+
+## Mobile alerts and email delivery
+
+See android/README.md for the Android app. Its notifications are independent of the cloud scheduler.
+
+An authenticated private application agent may call POST /api/prepare-email with the reservation fields, jd, questions, required (distinct skill names from the job), eligible, verifiedRoute, officialDomain and recipient. The agent must verify the employer, explicit instructions, domain, qualifications and user authorization independently. Passing the flags alone is not verification. The worker returns a reservation ticket and message draft. It does not send mail. Only the authorized scheduled client may use its connected mail account. Include the checked DOCX, honor the employer's subject and form requirements and never send a test application to a real recipient.
+
+After a verified mail-service send, post the unchanged ticket with stage email_sent, submitted in Unix seconds and a short non-sensitive message reference. Preserve this timestamp for employer confirmation. A send alone is excluded from confirmed counts. Duplicate requests and reused send evidence are rejected. Do not retry if delivery is uncertain. Server checks use mock transport and synthetic records.

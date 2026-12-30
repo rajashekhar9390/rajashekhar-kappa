@@ -1,0 +1,3 @@
+<resources><style name="PilotTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+<item name="android:fontFamily">sans</item><item name="android:windowLightStatusBar">true</item><item name="android:windowBackground">#F3F6FC</item><item name="android:colorAccent">#135BC3</item>
+</style></resources>

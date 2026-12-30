@@ -43,24 +43,26 @@ async function ledger(req,bucket){
  const log=record?await record.json():{};
  if(req.method==='GET')return json(Object.values(log));
  const item=await req.json();
- if(!['reserved','confirmed','blocked','uncertain'].includes(item.stage)||!['company','title','req','url'].every(k=>typeof item[k]==='string'&&item[k].trim()&&item[k].length<1500)||!URL.canParse(item.url)||new URL(item.url).protocol!=='https:')return json({error:'Invalid job'},400);
+ if(!['reserved','confirmed','blocked','uncertain','email_sent'].includes(item.stage)||!['company','title','req','url'].every(k=>typeof item[k]==='string'&&item[k].trim()&&item[k].length<1500)||!URL.canParse(item.url)||new URL(item.url).protocol!=='https:')return json({error:'Invalid job'},400);
  const id=refKey(item);
  if(log[id]&&item.stage!=='reserved'&&['posted','seen','url','title'].some(k=>item[k]!==log[id][k]))return json({error:'Use original reservation details'},409);
- if(log[id]?.stage==='uncertain'&&item.stage!=='confirmed')return json({error:'Verify delivery before resolving'},409);
+ if(['uncertain','email_sent'].includes(log[id]?.stage)&&item.stage!=='confirmed')return json({error:'Verify delivery before resolving'},409);
  if(item.stage==='reserved'&&Object.values(log).some(x=>x.url.split('#')[0]===item.url.split('#')[0]&&x.stage!=='blocked'))return json({error:'Listing already recorded'},409);
  if(!id||!item.req.trim()||!Number.isFinite(item.posted)||!Number.isFinite(item.seen)||item.seen<item.posted||item.seen>Date.now()/1000+60)return json({error:'Missing timestamps'},400);
  if(item.stage==='reserved'&&(Date.now()/1000-item.posted>86400||item.posted>Date.now()/1000))return json({error:'Outside 24h window'},400);
  if(log[id]?.stage==='confirmed'||(item.stage==='reserved'&&log[id]&&log[id].stage!=='blocked'))return json({error:'Already recorded'},409);
  if(item.stage!=='reserved'&&(!log[id]||log[id].reservation!==item.reservation))return json({error:'Reservation required'},409);
- if(item.stage==='confirmed'&&(!Number.isFinite(item.submitted)||item.submitted<item.seen||item.submitted>Date.now()/1000+60||typeof item.evidence!=='string'||!item.evidence.trim()))return json({error:'Confirmation required'},400);
+ if(log[id]?.stage==='email_sent'&&(log[id].submitted!==item.submitted||log[id].evidence===item.evidence))return json({error:'Preserve the send time and supply separate confirmation evidence'},409);
+ if(['confirmed','email_sent'].includes(item.stage)&&(!Number.isFinite(item.submitted)||item.submitted<item.seen||item.submitted>Date.now()/1000+60||typeof item.evidence!=='string'||!item.evidence.trim()))return json({error:'Confirmation required'},400);
  const {company,title,url,req:ref,posted,seen,stage}=item;
- log[id]={company,title,url,req:ref,posted,seen,stage,reservation:stage==='reserved'?crypto.randomUUID():item.reservation,submitted:stage==='confirmed'?item.submitted:null,evidence:String(item.evidence||'').slice(0,240)};
+ log[id]={company,title,url,req:ref,posted,seen,stage,reservation:stage==='reserved'?crypto.randomUUID():item.reservation,submitted:['confirmed','email_sent'].includes(stage)?item.submitted:null,evidence:String(item.evidence||'').slice(0,240)};
  const saved=await bucket.put(file,JSON.stringify(log),{onlyIf:record?{etagMatches:record.etag}:{etagDoesNotMatch:'*'}});
  return saved?json(log[id]):json({error:'Another update occurred. Recheck before submitting.'},409)
 }
 export default {async fetch(request,env){
  const u=new URL(request.url),p=u.pathname;
  if(request.method==='POST'&&(request.headers.get('X-HirePilot')!=='1'||(request.headers.get('Origin')&&request.headers.get('Origin')!==u.origin)))return json({error:'Forbidden'},403);
+ if(p==='/api/prepare-email'&&request.method==='POST')return prepareEmail(request,env.BUCKET);
  if(p==='/api/packet'&&request.method==='POST')return packet(request,env.BUCKET);
  if(p==='/api/answers'&&['GET','POST'].includes(request.method))return memory(request,env.BUCKET);
  if(p==='/api/scan'&&request.method==='POST')return scan(env.BUCKET);
@@ -70,3 +72,33 @@ export default {async fetch(request,env){
  if(!Array.isArray(asset)||request.method!=='GET')return new Response('Not found',{status:404});
  return new Response(Uint8Array.from(atob(asset[1]),x=>x.charCodeAt(0)),{headers:{...headers,'Content-Type':asset[0]}});
 }};
+// A dispatch is a reservation for the authorized email client, never a receipt.
+async function prepareEmail(request,bucket){
+ const item=await request.json();
+ const {jd,recipient,officialDomain,questions=[],eligible,required,verifiedRoute}=item;
+ if(!eligible||eligible!==true||verifiedRoute!==true||typeof jd!=='string'||!jd.trim()||jd.length>120000||
+    !Array.isArray(questions)||questions.length>200||questions.some(q=>typeof q!=='string')||
+    typeof item.title!=='string'||typeof item.company!=='string'||typeof item.req!=='string'||
+    /[\r\n]/.test(item.title+item.company+item.req)||!roleTitle(item.title)||
+    experienceReview(item.title,jd)||!/(azure|\badf\b|synapse|\badls\b)/i.test(item.title+' '+jd))
+   return json({error:'Full eligible Azure role and verified application instructions required'},422);
+ if(typeof recipient!=='string'||typeof officialDomain!=='string'||!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(recipient)||
+    recipient.split('@')[1].toLowerCase()!==officialDomain.toLowerCase()||
+    !jd.toLowerCase().split(/[\s,;<>()[\]]+/).some(s=>s.replace(/[.:]+$/,'')===recipient.toLowerCase()))
+   return json({error:'Check the exact address against the employer posting'},422);
+ if(!Array.isArray(required)||!required.length||required.some(k=>typeof k!=='string'||!k.trim()||!jd.toLowerCase().includes(k.toLowerCase())))
+   return json({error:'Provide required skill terms from the full posting'},422);
+ const skills=[...new Set(required.map(k=>k.toLowerCase().trim()))];
+ const supported=skills.filter(k=>vocabulary.some(word=>word.toLowerCase()===k)&&has(profile,k));
+ if(supported.length/skills.length<0.7)return json({error:'Insufficient required skills match'},422);
+ const bank=new Map(Object.entries(await stored(bucket,'screening.json',initialAnswers)).map(([q,a])=>[cleanKey(q),a]));
+ const answers=questions.map(question=>({question,answer:bank.get(cleanKey(question))||null}));
+ if(answers.some(x=>!x.answer))return json({error:'Unresolved screening question'},422);
+ const reservation=await ledger({method:'POST',json:async()=>({...item,stage:'reserved'})},bucket);
+ if(!reservation.ok)return reservation;
+ const ticket=await reservation.json();
+ const name=profile.split('\n')[0].trim();
+ const subject='Application for '+item.title+' ('+item.req+') — '+name;
+ const message='Dear Hiring Team,\n\nI am applying for the '+item.title+' position at '+item.company+'. My relevant skills include '+supported.slice(0,5).join(', ')+'. I have attached my resume for your consideration.\n\nRegards,\n'+name;
+ return json({ticket,recipient,subject,message,answers,coverage:Math.floor(100*supported.length/skills.length)});
+}

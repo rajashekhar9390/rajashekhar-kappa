@@ -87,10 +87,12 @@ async function syncCloud(){
   const res=await fetch('/api/applications',{cache:'no-store'});
   if(!res.ok)throw Error();
   const rows=await res.json();confirmed=rows.filter(r=>r.stage==='confirmed').length;
-  el('results').textContent=confirmed+' confirmed · '+rows.filter(r=>['reserved','uncertain'].includes(r.stage)).length+' awaiting verification';
+  const pending=rows.filter(r=>r.stage==='email_sent').length;
+  const fast=rows.filter(r=>r.stage==='confirmed'&&r.submitted-r.posted<=600).length;
+  el('results').textContent=confirmed+' confirmed · '+fast+' within 10 min · '+pending+' email sent, awaiting receipt · '+rows.filter(r=>['reserved','uncertain'].includes(r.stage)).length+' awaiting verification';
   for(const j of rows.reverse()){
-   let a=node(el('results'),'article','');node(a,'b',j.company+' · '+j.title);node(a,'p',j.stage+' · '+j.req);
-   node(a,'small','Posted '+fmt(j.posted)+' · Detected '+fmt(j.seen)+(j.submitted?' · Submitted '+fmt(j.submitted):'')+' IST');
+   let a=node(el('results'),'article','');node(a,'b',j.company+' · '+j.title);node(a,'p',j.stage.replaceAll('_',' ')+' · '+j.req);if(j.url?.startsWith('https://'))node(a,'a','Open listing ↗').href=j.url;
+   node(a,'small','Posted '+fmt(j.posted)+' · Detected '+fmt(j.seen)+(j.submitted?(j.stage==='email_sent'?' · Sent ':' · Submitted ')+fmt(j.submitted):'')+' IST');
    if(j.stage==='confirmed'&&j.submitted)node(a,'p','Time to submission · '+Math.ceil((j.submitted-j.posted)/60)+' min');
    if(j.evidence)node(a,'p',j.evidence);
   }
