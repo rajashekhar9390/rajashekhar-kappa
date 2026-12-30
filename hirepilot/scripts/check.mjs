@@ -54,3 +54,22 @@ assert.equal((await request('applications',{...sent,stage:'confirmed'})).status,
 assert.equal((await request('applications',{...sent,stage:'confirmed',evidence:'simulated employer receipt'})).status,200);
 assert.equal((await request('prepare-email',mail)).status,409);
 console.log('Passed: email handoff, unknown answers, recipient, threshold, sent vs confirmed, retries.');
+
+m.delete('scan.json');
+global.fetch=async url=>{
+ if(!url.includes('api.smartrecruiters.com'))return Response.json({jobs:[]});
+ if(url.includes('?country='))return Response.json({content:[
+  {name:'Azure Data Engineer',location:{city:'Hyderabad',country:'in'},id:'14123',releasedDate:new Date((at-130)*1000).toISOString()},
+  {name:'Azure Data Engineer',location:{city:'Pune',country:'in'},id:'14124',releasedDate:new Date((at-185)*1000).toISOString()},
+  {name:'Azure Data Engineer',location:{city:'Delhi',country:'in'},id:'14125',releasedDate:new Date((at-105)*1000).toISOString()},
+  {name:'Analyst',id:'200'}
+ ]});
+ if(url.endsWith('/14125'))return new Response('Missing',{status:404});
+ return Response.json({id:url.split('/').pop(),jobAd:{sections:{jobDescription:{text:'Build Azure Data Factory pipelines'},qualifications:{text:'Python SQL 0-2 years'}}}});
+};
+const india=await (await request('scan',{})).json();
+assert.equal(india.jobs.filter(j=>j.state==='FAST').length,18);
+assert.equal(india.jobs.filter(j=>j.state==='NEED_FULL_JD').length,9);
+assert.equal(india.jobs[0].req,'14124');
+assert.equal(india.sources['smart:Experian'],4);
+console.log('Passed: India boards, complete descriptions, missing details and earliest deadline.');

@@ -30,7 +30,7 @@ async function refresh(){
  }catch{}
  let count=0,all=[];
  await Promise.all(Object.keys(data.sources).map(async src=>{
- let [type,co]=src.split(':');data.sources[src]=null;
+ let [type,co]=src.split(':');data.sources[src]=null;if(type==='smart')return;
  try{
  let url=type==='ashby'?'https://api.ashbyhq.com/posting-api/job-board/'+co:'https://boards-api.greenhouse.io/v1/boards/'+co+'/jobs?content=true';
  let r=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(20000)});
@@ -65,8 +65,20 @@ for(let [v,k] of [[Object.values(D.sources).reduce((a,b)=>a+(b||0),0).toLocaleSt
 el('summary').textContent=Object.values(D.sources).filter(x=>x!==null).length+' sources checked · View details';
 for(let [s,v] of Object.entries(D.sources))node(el('feeds'),'p',s+' · '+(v??'Unavailable'));
 let groups={'Matches':matches,'Last 24h':fresh,'Tracker':Object.values(changes),'Saved':Object.values(saved),'All tracked':jobs},active='Matches';
+function updateClock(p){
+ const seconds=Math.ceil(+p.dataset.deadline-Date.now()/1000);
+ p.textContent=seconds>0?'10-minute target · '+Math.floor(seconds/60)+'m '+(seconds%60)+'s remaining':seconds<=-85800?'Older than 24 hours':'10-minute target elapsed';
+ p.style.color=seconds>0?'#00644f':'#52647e';
+}
+setInterval(()=>document.querySelectorAll('[data-deadline]').forEach(updateClock),1000);
 function show(k){active=k;for(let b of el('tabs').children)b.className=b.textContent===k?'on':'';let l=el('list');l.replaceChildren();let rows=groups[k].filter(j=>[j.title,j.location,j.skills,j.company].join(' ').toLowerCase().includes(el('search').value.toLowerCase()));if(!rows.length)node(l,'article',k==='Matches'&&!matches.length?'No qualifying matches in this scan. Open All tracked to see older listings and timestamps.':'No results for this view.');
-for(let j of rows){let a=node(l,'article','');node(a,'span',j.company.toUpperCase()+'  ·  '+j.state.replaceAll('_',' '));node(a,'b',j.title);node(a,'div',j.location);node(a,'p','Posted '+fmt(j.posted)+' · Detected '+fmt(j.seen)+' IST');if(j.skills)node(a,'p',(j.coverage!=null?j.coverage+'% keyword coverage · ':'')+j.skills);if(j.url.startsWith('https://'))node(a,'a','View listing ↗').href=j.url;node(a,'button',saved[j.url]?'Unsave':'Save job').onclick=()=>saveJob(j);track(a,j)}}
+for(let j of rows){let a=node(l,'article','');node(a,'span',j.company.toUpperCase()+'  ·  '+j.state.replaceAll('_',' '));node(a,'b',j.title);node(a,'div',j.location);
+ if(j.posted&&['FAST','BACKLOG'].includes(j.state)){
+  const countdown=node(a,'p','');countdown.dataset.deadline=j.posted+600;
+  countdown.setAttribute('aria-live','off');updateClock(countdown);
+ }
+ if(j.jd){let info=node(a,'details','');node(info,'summary','Read job description');node(info,'p',j.jd)}
+ node(a,'p','Posted '+fmt(j.posted)+' · Detected '+fmt(j.seen)+' IST');if(j.skills)node(a,'p',(j.coverage!=null?j.coverage+'% keyword coverage · ':'')+j.skills);if(j.url.startsWith('https://'))node(a,'a','View listing ↗').href=j.url;node(a,'button',saved[j.url]?'Unsave':'Save job').onclick=()=>saveJob(j);track(a,j)}}
 for(let k of Object.keys(groups))node(el('tabs'),'button',k).onclick=()=>{el('search').value='';show(k)};
 el('search').oninput=()=>show(active);show(active);setupWorkspace();
 function say(t,c){node(el('chat'),'p',t,c);el('chat').scrollTop=el('chat').scrollHeight}
@@ -87,6 +99,12 @@ async function syncCloud(){
   const res=await fetch('/api/applications',{cache:'no-store'});
   if(!res.ok)throw Error();
   const rows=await res.json();confirmed=rows.filter(r=>r.stage==='confirmed').length;
+  const unavailable=new Set(rows.filter(r=>r.stage!=='blocked').map(refKey));
+  if(unavailable.size){
+   groups.Matches=groups.Matches.filter(j=>!unavailable.has(refKey(j)));
+   el('stats').children[2].children[0].textContent=groups.Matches.length;
+   if(active==='Matches')show(active);
+  }
   const pending=rows.filter(r=>r.stage==='email_sent').length;
   const fast=rows.filter(r=>r.stage==='confirmed'&&r.submitted-r.posted<=600).length;
   el('results').textContent=confirmed+' confirmed · '+fast+' within 10 min · '+pending+' email sent, awaiting receipt · '+rows.filter(r=>['reserved','uncertain'].includes(r.stage)).length+' awaiting verification';

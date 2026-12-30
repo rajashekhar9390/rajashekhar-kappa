@@ -1,4 +1,38 @@
 const boards=['ashby:openai','ashby:ramp',...['stripe','twilio','databricks','airbnb','reddit','groww','cloudflare','okta','mongodb','rubrik','zscaler'].map(x=>'greenhouse:'+x)];
+const indiaBoards=['BoschGroup','Freshworks','Cielo2','WesternDigital','NielsenIQ','Experian','HitachiSolutions','Endava','Version1'];
+boards.push(...indiaBoards.map(name=>'smart:'+name));
+async function smartRows(company,at){
+ const root='https://api.smartrecruiters.com/v1/companies/'+company+'/postings';
+ const options={redirect:'error',signal:AbortSignal.timeout(14000)};
+ const listing=await fetch(root+'?country=in&limit=100',options);
+ if(!listing.ok)throw new Error('Feed unavailable');
+ const {content}=await listing.json();
+ if(!Array.isArray(content))throw new Error('Invalid feed');
+ const rows=[];
+ for(const entry of content){
+  const id=String(entry.id||''),title=entry.name||'';
+  const location=entry.location?.fullLocation||[entry.location?.city,entry.location?.country==='in'?'India':entry.location?.country].filter(Boolean).join(', ');
+  if(!roleTitle(title)||!/^\d+$/.test(id))continue;
+  const job={id,title,location,jobUrl:'https://jobs.smartrecruiters.com/'+company+'/'+id,publishedAt:entry.releasedDate};
+  const age=at-Date.parse(entry.releasedDate)/1000;
+  if(age>=0&&age<=86400){
+   try{
+    const response=await fetch(root+'/'+id,{redirect:'error',signal:AbortSignal.timeout(9000)});
+    if(response.ok){
+     const detail=await response.json();
+     const sections=detail.jobAd?.sections;
+     if(String(detail.id)===id&&sections?.jobDescription?.text&&sections?.qualifications?.text){
+      job.descriptionPlain=Object.values(sections).map(s=>s?.text||'').join(' ');
+      if(detail.postingUrl&&new URL(detail.postingUrl).origin==='https://jobs.smartrecruiters.com')job.jobUrl=detail.postingUrl;
+     }
+    }
+   }catch{}
+  }
+  rows.push(job);
+ }
+ return {rows,count:content.length};
+}
+
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
 const json=(obj,status=200)=>Response.json(obj,{status,headers});
 async function stored(bucket,key,fallback){const r=await bucket.get(key);return r?await r.json():fallback}
@@ -12,29 +46,42 @@ async function scan(bucket){
    const src=pending.shift(),[kind,company]=src.split(':');
    sources[src]=null;
    try{
+    let rows,count;
+    if(kind==='smart'){
+     ({rows,count}=await smartRows(company,at));
+    }else{
     const url=kind==='ashby'?'https://api.ashbyhq.com/posting-api/job-board/'+company:'https://boards-api.greenhouse.io/v1/boards/'+company+'/jobs?content=true';
     const response=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(14000)});
     if(!response.ok)continue;
-    const rows=(await response.json()).jobs;
+    rows=(await response.json()).jobs;
+    }
     if(!Array.isArray(rows))continue;
     for(const row of rows){
      const title=row.title||'',url=row.jobUrl||row.absolute_url||'';
      if(!roleTitle(title)||row.isListed===false||!URL.canParse(url)||new URL(url).protocol!=='https:')continue;
      const location=row.location?.name||String(row.location||''),posted=Date.parse(row.publishedAt||row.first_published||'')/1000||null;
-     const job={title,url,company,source:src,req:row.id||null,location,posted};
-     const key=refKey(job),age=at-posted;
+     const job={title,url,company,source:src,req:row.id?String(row.id):null,location,posted};
+     const key=refKey(job),detected=Date.now()/1000,age=detected-posted;
      const jd=(row.descriptionPlain||row.content||'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/<[^>]*>/g,' ').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
      const {hit,score}=review(title+' '+jd);
      const state=!posted||age<0?'TIME_UNKNOWN':age>86400?'EXPIRED':!jd?'NEED_FULL_JD':!(/\b(india|hyderabad|bengaluru|bangalore|pune|chennai|gurugram|noida|mumbai|delhi|kolkata|gurgaon|kochi|ahmedabad)\b/i.test(location))?'LOCATION_REVIEW':experienceReview(title,jd)?'EXPERIENCE_REVIEW':score<70||hit.length<3||!hit.some(x=>['Azure','ADF','Azure Data Factory','Synapse','ADLS'].includes(x))?'LOW_MATCH':age<=600?'FAST':'BACKLOG';
-     jobs.set(key,{...job,state,skills:hit.join(', '),coverage:score,seen:old.get(key)?.seen||at,jd:age<=86400?jd:''});
+     jobs.set(key,{...job,state,skills:hit.join(', '),coverage:score,seen:old.get(key)?.posted===posted?old.get(key).seen:detected,jd:age<=86400?jd:''});
     }
-    sources[src]=rows.length;
+    sources[src]=count??rows.length;
    }catch{}
   }
  }
  await Promise.all([next(),next(),next()]);
  if(!Object.values(sources).some(x=>x!==null))return json({error:'No feeds responded. Last scan preserved.'},503);
- const result={at,sources,jobs:[...jobs.values()].sort((a,b)=>b.posted-a.posted),snapshot:false,cloud:true};
+ const completed=Date.now()/1000;
+ const priority={FAST:0,BACKLOG:1};
+ const hits=[...jobs.values()];
+ for(const j of hits){
+  if(j.state==='FAST'&&completed-j.posted>600)j.state='BACKLOG';
+  if(j.posted&&completed-j.posted>86400)j.state='EXPIRED';
+ }
+ hits.sort((a,b)=>(priority[a.state]??2)-(priority[b.state]??2)||(a.state==='FAST'?a.posted-b.posted:b.posted-a.posted));
+ const result={at:completed,sources,jobs:hits,snapshot:false,cloud:true};
  await bucket.put('scan.json',JSON.stringify(result));
  return json(result)
 }

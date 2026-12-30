@@ -54,7 +54,7 @@ Keep resume.txt, settings.json, the database and generated documents on a protec
 
 Run `node scripts/compose.mjs` and `node scripts/check.mjs` with Node 24. The generated worker/index.js embeds the assets and sample profile. Keep this generated file out of Git. Use an owner-only authenticated hosting boundary for every route. Never expose the Worker directly to the public. It relies on the hosting platform for authentication. Bind private object storage as BUCKET (R2 API). The static client can still refresh supported feeds directly if the server is unavailable.
 
-POST /api/scan with X-HirePilot set to 1 refreshes 13 public employer feeds. GET /api/latest reads the last stored scan. An external scheduler must call the scan endpoint for unattended checks. A scan only identifies candidates for review. Scan times are Unix seconds rendered in IST. The web client's saved jobs and manual tracker remain on that device.
+POST /api/scan with X-HirePilot set to 1 refreshes 22 public employer feeds. GET /api/latest reads the last stored scan. An external scheduler must call the scan endpoint for unattended checks. A scan only identifies candidates for review. Scan times are Unix seconds rendered in IST. The web client's saved jobs and manual tracker remain on that device.
 
 GET /api/applications reads the private application log. An authorized application client must reserve a requisition before applying. POST a JSON object with company, title, req (string), url, posted, seen and stage reserved. Keep the returned reservation for the outcome. A conflict blocks duplicate submission. Report confirmed only with submitted time and external confirmation evidence. Mark uncertain deliveries as uncertain and do not retry. The ledger validates data presence and cannot independently authenticate an employer acknowledgement. The worker does not send email or log into third-party sites. The mock tests use no real applications.
 
@@ -73,3 +73,9 @@ See android/README.md for the Android app. Its notifications are independent of 
 An authenticated private application agent may call POST /api/prepare-email with the reservation fields, jd, questions, required (distinct skill names from the job), eligible, verifiedRoute, officialDomain and recipient. The agent must verify the employer, explicit instructions, domain, qualifications and user authorization independently. Passing the flags alone is not verification. The worker returns a reservation ticket and message draft. It does not send mail. Only the authorized scheduled client may use its connected mail account. Include the checked DOCX, honor the employer's subject and form requirements and never send a test application to a real recipient.
 
 After a verified mail-service send, post the unchanged ticket with stage email_sent, submitted in Unix seconds and a short non-sensitive message reference. Preserve this timestamp for employer confirmation. A send alone is excluded from confirmed counts. Duplicate requests and reused send evidence are rejected. Do not retry if delivery is uncertain. Server checks use mock transport and synthetic records.
+
+## India job feeds
+
+The cloud scan uses 13 Ashby and Greenhouse boards plus nine SmartRecruiters boards with a country filter for India. The latter check the first 100 results per employer and request full details for relevant fresh roles. Missing qualifications or descriptions produce NEED_FULL_JD. The employer must still accept applications at the linked URL. The mobile APK and static fallback have separate source coverage.
+
+The ten-minute countdown starts at publication. Active FAST jobs are sorted by earliest deadline, then BACKLOG jobs by newest posting. Never interpret a timer or a keyword score as an application confirmation.
