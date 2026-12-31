@@ -13,6 +13,7 @@ setInterval(updateExperience,3600000)
 const groups=[
 ['Programming','Languages',['SQL|SQL & Advanced SQL','PY|Python','PS|PySpark','SQL|Spark SQL']],
 ['Azure','Cloud Services',['ADF|Azure Data Factory (ADF)','DB|Azure Databricks','ADLS|Azure Data Lake Storage Gen2 (ADLS)','SQL|Azure SQL Database','SYN|Azure Synapse Analytics','Blob|Azure Blob Storage','KV|Azure Key Vault','FX|Azure Functions','MON|Azure Monitor','EH|Azure Event Hubs']],
+['Data Analysis','& Reporting',['BI|Power BI & DAX','XL|Microsoft Excel','EDA|Exploratory Data Analysis','KPI|Revenue & Order Value Analysis','Σ|Descriptive Statistics','QA|Data Cleaning & Reconciliation']],
 ['Big Data','Technologies',['SP|Apache Spark','K|Apache Kafka','DL|Delta Lake','SS|Spark Structured Streaming','AL|Auto Loader','DLT|Delta Live Tables','UC|Unity Catalog']],
 ['Data Engineering','Concepts',['ETL|ETL & ELT','Batch|Batch Processing','RT|Real-Time Streaming','B/S/G|Medallion Architecture','DW|Data Warehousing','DM|Data Modeling','Star|Star & Snowflake Schema','SCD|SCD Type 1 & Type 2','INC|Incremental Loading','CDC|Change Data Capture (CDC)','DQ|Data Quality & Validation','OPT|Performance Optimization']],
 ['Microsoft','Fabric',['OL|OneLake','LH|Lakehouse','DW|Data Warehouse','DF|Dataflow Gen2','DP|Data Pipelines','NB|Fabric Notebooks']],
